@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	_ "github.com/go-sql-driver/mysql"
+	"github.com/Today-Asked/Fulfill-Backend/internal/lib"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 )
 
@@ -16,11 +17,19 @@ type database struct {
 }
 
 func NewDatabase(logger *slog.Logger, env lib.Env) (lib.Database, error) {
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?parseTime=true", env.GetDBUser(), env.GetDBPass(), env.GetDBHost(), env.GetDBPort(), env.GetDBName())
+	dsn := fmt.Sprintf(
+		"postgres://%s:%s@%s:%s/%s?sslmode=%s",
+		env.GetDBUser(),
+		env.GetDBPass(),
+		env.GetDBHost(),
+		env.GetDBPort(),
+		env.GetDBName(),
+		env.GetDBSSLMode(),
+	)
 
-	db, err := sqlx.Open("mysql", dsn)
+	db, err := sqlx.Open("pgx", dsn)
 	if err != nil {
-		return nil, derror.Wrap(err, "sqlx.Open")
+		return nil, lib.Wrap(err, "sqlx.Open")
 	}
 
 	return &database{logger: logger, DB: db}, nil
@@ -34,7 +43,7 @@ func (db *database) GetDB() *sql.DB {
 // Start implements port.Database.
 func (db *database) Start(ctx context.Context) error {
 	if err := db.Ping(); err != nil {
-		return derror.Wrap(err, "db.Ping")
+		return lib.Wrap(err, "db.Ping")
 	}
 	db.logger.Info("[DB] database connected")
 	return nil
@@ -43,7 +52,7 @@ func (db *database) Start(ctx context.Context) error {
 // Stop implements port.Database.
 func (db *database) Stop(ctx context.Context) error {
 	if err := db.Close(); err != nil {
-		return derror.Wrap(err, "db.Close")
+		return lib.Wrap(err, "db.Close")
 	}
 	db.logger.Info("[DB] database disconnected")
 	return nil
@@ -59,7 +68,7 @@ func (db *database) StartTx(ctx context.Context, fn func(txCtx context.Context) 
 
 	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
-		return derror.Wrap(err, "db.BeginTxx")
+		return lib.Wrap(err, "db.BeginTxx")
 	}
 	defer func() {
 		// if tx is already committed, tx.Rollback() will not effect
@@ -68,14 +77,14 @@ func (db *database) StartTx(ctx context.Context, fn func(txCtx context.Context) 
 
 	if callbackErr := fn(context.WithValue(ctx, txKey{}, tx)); callbackErr != nil {
 		if err := tx.Rollback(); err != nil {
-			return derror.Wrap(err, "tx.Rollback", slog.String("reason", callbackErr.Error()))
+			return lib.Wrap(err, "tx.Rollback", slog.String("reason", callbackErr.Error()))
 		}
-		return derror.Wrap(callbackErr, "fn")
+		return lib.Wrap(callbackErr, "fn")
 	}
 
 	// when ctx is canceled, tx.Commit() will return sql.ErrTxDone
 	if err := tx.Commit(); err != nil {
-		return derror.Wrap(err, "tx.Commit")
+		return lib.Wrap(err, "tx.Commit")
 	}
 
 	return nil
