@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type HttpServer interface {
+type HTTPServer interface {
 	Start(ctx context.Context) error
 	Stop(ctx context.Context) error
 	Addr() *net.TCPAddr

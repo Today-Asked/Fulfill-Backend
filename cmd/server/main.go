@@ -17,7 +17,7 @@ func main() {
 			infra.NewHTTPServer,
 		),
 		fx.Invoke(
-			func(lc fx.Lifecycle, db lib.Database, srv infra.HTTPServerStarter) {
+			func(lc fx.Lifecycle, db lib.Database, srv lib.HTTPServer) {
 				lc.Append(fx.Hook{
 					OnStart: func(ctx context.Context) error {
 						if err := db.Start(ctx); err != nil {

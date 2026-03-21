@@ -12,16 +12,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type DatabaseStarter interface {
-	Start(ctx context.Context) error
-	Stop(ctx context.Context) error
-}
-
-type HTTPServerStarter interface {
-	Start(ctx context.Context) error
-	Stop(ctx context.Context) error
-}
-
 type httpServer struct {
 	logger *slog.Logger
 	env    lib.Env
@@ -30,7 +20,7 @@ type httpServer struct {
 	ln     net.Listener
 }
 
-func NewHTTPServer(logger *slog.Logger, env lib.Env) (HTTPServerStarter, error) {
+func NewHTTPServer(logger *slog.Logger, env lib.Env) (lib.HTTPServer, error) {
 	if env.GetAppEnv() != "production" {
 		gin.SetMode(gin.DebugMode)
 	}
@@ -82,4 +72,23 @@ func (s *httpServer) Stop(ctx context.Context) error {
 
 	s.logger.Info("[HTTP] server stopped")
 	return nil
+}
+
+func (s *httpServer) Addr() *net.TCPAddr {
+	if s.ln != nil {
+		if tcpAddr, ok := s.ln.Addr().(*net.TCPAddr); ok {
+			return tcpAddr
+		}
+	}
+
+	addr, err := net.ResolveTCPAddr("tcp", s.server.Addr)
+	if err != nil {
+		return nil
+	}
+
+	return addr
+}
+
+func (s *httpServer) GetRouter() *gin.Engine {
+	return s.router
 }
