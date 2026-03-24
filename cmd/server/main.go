@@ -5,6 +5,9 @@ import (
 
 	"github.com/Today-Asked/Fulfill-Backend/internal/infra"
 	"github.com/Today-Asked/Fulfill-Backend/internal/lib"
+	identitydelivery "github.com/Today-Asked/Fulfill-Backend/internal/modules/identity/delivery"
+	identityrepository "github.com/Today-Asked/Fulfill-Backend/internal/modules/identity/repository"
+	identityusecase "github.com/Today-Asked/Fulfill-Backend/internal/modules/identity/usecase"
 	"go.uber.org/fx"
 )
 
@@ -15,9 +18,13 @@ func main() {
 			infra.NewLogger,
 			infra.NewDatabase,
 			infra.NewHTTPServer,
+			identityrepository.NewPostgresRepository,
+			identityusecase.NewRegisterUseCase,
+			identitydelivery.NewHTTPHandler,
 		),
 		fx.Invoke(
-			func(lc fx.Lifecycle, db lib.Database, srv lib.HTTPServer) {
+			func(lc fx.Lifecycle, db lib.Database, srv lib.HTTPServer, handler *identitydelivery.HTTPHandler) {
+				handler.RegisterRoutes(srv.GetRouter())
 				lc.Append(fx.Hook{
 					OnStart: func(ctx context.Context) error {
 						if err := db.Start(ctx); err != nil {

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fulfill Identity Demo</title>
+  <style>
+    :root {
+      --bg: #f5efe5;
+      --panel: rgba(255, 250, 242, 0.88);
+      --ink: #1f1a17;
+      --muted: #74685f;
+      --accent: #0e7a6d;
+      --accent-strong: #095e54;
+      --danger: #b63b3b;
+      --line: rgba(78, 58, 42, 0.12);
+      --shadow: 0 24px 60px rgba(58, 42, 24, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(14, 122, 109, 0.18), transparent 28%),
+        radial-gradient(circle at right 20%, rgba(219, 163, 94, 0.22), transparent 26%),
+        linear-gradient(160deg, #f7f2ea 0%, #f1e4cf 100%);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .shell {
+      width: min(980px, 100%);
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .hero {
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 640px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      width: fit-content;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(14, 122, 109, 0.10);
+      color: var(--accent-strong);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 18px 0 10px;
+      font-size: clamp(34px, 6vw, 58px);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 42ch;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 16px;
+    }
+
+    .notes {
+      display: grid;
+      gap: 14px;
+      margin-top: 28px;
+    }
+
+    .note {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid var(--line);
+    }
+
+    .note strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .note span {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .form-wrap {
+      padding: 32px 28px;
+    }
+
+    .form-wrap h2 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: -0.03em;
+    }
+
+    .form-wrap .sub {
+      margin: 0 0 24px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    form {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.75);
+      color: var(--ink);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    input:focus {
+      border-color: rgba(14, 122, 109, 0.45);
+      box-shadow: 0 0 0 4px rgba(14, 122, 109, 0.10);
+      transform: translateY(-1px);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 18px;
+      padding: 16px 18px;
+      background: linear-gradient(135deg, var(--accent) 0%, #0d8a78 100%);
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+      box-shadow: 0 18px 34px rgba(14, 122, 109, 0.28);
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.7; cursor: wait; }
+
+    .status, .result {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      display: none;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.7);
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 14px;
+    }
+
+    .status.error { display: block; color: var(--danger); }
+    .status.success { display: block; color: var(--accent-strong); }
+    .result.show { display: block; }
+
+    code {
+      font-family: "SFMono-Regular", "Menlo", monospace;
+      font-size: 13px;
+    }
+
+    @media (max-width: 860px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        min-height: auto;
+      }
+
+      .row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="card hero">
+      <div>
+        <span class="eyebrow">Identity Demo</span>
+        <h1>看註冊流程<br>真的跑起來</h1>
+        <p>這是給你看目前 `identity/register` 狀態的最小前端。它會直接呼叫後端的 <code>POST /identity/register</code>，方便你觀察欄位、驗證規則和回傳資料。</p>
+      </div>
+
+      <div class="notes">
+        <div class="note">
+          <strong>Phone normalization</strong>
+          <span>輸入像 <code>0912-345-678</code> 會在後端被整理成 <code>+886912345678</code>。</span>
+        </div>
+        <div class="note">
+          <strong>最小規則</strong>
+          <span><code>email</code> 和 <code>phone</code> 至少要有一個，密碼至少 8 碼。</span>
+        </div>
+        <div class="note">
+          <strong>目前重點</strong>
+          <span>這頁不是最終產品 UI，而是讓你先看到模組骨架、schema 和 API 有沒有對齊。</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card form-wrap">
+      <h2>Create Identity</h2>
+      <p class="sub">先用這個頁面直接打 API。我保留欄位很少，方便你對照後端 register usecase。</p>
+
+      <form id="register-form">
+        <label>
+          Name
+          <input name="name" placeholder="Robin Wang" required>
+        </label>
+
+        <div class="row">
+          <label>
+            Email
+            <input name="email" type="email" placeholder="you@example.com">
+          </label>
+          <label>
+            Phone
+            <input name="phone" placeholder="0912345678 或 +886912345678">
+          </label>
+        </div>
+
+        <label>
+          Username
+          <input name="username" placeholder="optional_handle">
+        </label>
+
+        <label>
+          Password
+          <input name="password" type="password" placeholder="至少 8 碼" required>
+        </label>
+
+        <button id="submit-button" type="submit">Send Register Request</button>
+      </form>
+
+      <div id="status" class="status"></div>
+      <pre id="result" class="result"></pre>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("register-form");
+    const statusEl = document.getElementById("status");
+    const resultEl = document.getElementById("result");
+    const submitButton = document.getElementById("submit-button");
+
+    function setStatus(message, type) {
+      statusEl.textContent = message;
+      statusEl.className = `status ${type}`;
+    }
+
+    function clearStatus() {
+      statusEl.textContent = "";
+      statusEl.className = "status";
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearStatus();
+      resultEl.className = "result";
+      resultEl.textContent = "";
+      submitButton.disabled = true;
+      submitButton.textContent = "Submitting...";
+
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+
+      try {
+        const response = await fetch("/identity/register", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json().catch(() => ({}));
+        resultEl.textContent = JSON.stringify(data, null, 2);
+        resultEl.className = "result show";
+
+        if (!response.ok) {
+          setStatus(data.error || "Request failed", "error");
+          return;
+        }
+
+        setStatus("Register success. 你可以直接看下面回傳的 user payload。", "success");
+      } catch (error) {
+        setStatus(`Network error: ${error.message}`, "error");
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Send Register Request";
+      }
+    });
+  </script>
+</body>
+</html>
